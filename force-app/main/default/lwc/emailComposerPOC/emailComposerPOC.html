@@ -1,0 +1,222 @@
+<template>
+
+    <lightning-card title="Email Composer" icon-name="standard:email">
+
+        <div class="slds-p-around_medium">
+
+            <!-- Recipient Type -->
+
+            <lightning-combobox label="Send To" value={selectedRecipientType} options={recipientTypeOptions}
+                onchange={handleRecipientTypeChange} required>
+            </lightning-combobox>
+
+            <!-- Warning Message -->
+
+            <template if:true={warningMessage}>
+
+                <div class="slds-box slds-theme_warning slds-m-top_medium">
+
+                    {warningMessage}
+
+                </div>
+
+            </template>
+
+            <!-- To Email -->
+
+            <lightning-input type="email" label="To" value={toEmail} readonly class="slds-m-top_medium" required>
+            </lightning-input>
+
+            <!-- CC Email -->
+
+            <template if:true={ccEmail}>
+
+                <lightning-input type="email" label="CC" value={ccEmail} readonly class="slds-m-top_medium">
+                </lightning-input>
+
+            </template>
+
+            <!-- Template -->
+
+            <lightning-combobox label="Email Template" value={selectedTemplate} options={templates}
+                onchange={handleTemplateSelect} class="slds-m-top_medium">
+            </lightning-combobox>
+
+            <!-- Subject -->
+
+            <lightning-input type="text" label="Subject" value={subject} onchange={handleSubjectChange}
+                class="slds-m-top_medium" required>
+            </lightning-input>
+
+            <!-- Message -->
+
+            <lightning-textarea label="Message" value={body} onchange={handleBodyChange} class="slds-m-top_medium"
+                rows="8" required>
+            </lightning-textarea>
+
+            <!-- Attachments -->
+
+            <template if:true={attachments.length}>
+
+                <template for:each={attachments} for:item="att">
+
+                    <div key={att.id} class="slds-box slds-m-top_small">
+
+                        <div>{att.name}</div>
+
+                        <lightning-input type="checkbox" label="Password Protect" checked={att.passwordProtected}
+                            data-id={att.id} onchange={handlePasswordToggle} class="slds-m-top_small">
+                        </lightning-input>
+
+                        <template if:true={att.passwordProtected}>
+
+                            <lightning-input type="password" label="Password" value={att.password} data-id={att.id}
+                                onchange={handlePasswordChange} class="slds-m-top_small">
+                            </lightning-input>
+
+                        </template>
+
+                        <lightning-button-icon icon-name="utility:delete" alternative-text="Remove" data-id={att.id}
+                            onclick={handleRemoveAttachment} class="slds-m-top_small">
+                        </lightning-button-icon>
+
+                    </div>
+
+                </template>
+
+            </template>
+
+            <!-- File Upload -->
+
+            <lightning-file-upload label="Add Attachment" name="fileUploader" record-id={recordId}
+                onuploadfinished={handleFileUpload} multiple class="slds-m-top_medium">
+            </lightning-file-upload>
+
+            <!-- Buttons -->
+
+            <div class="slds-m-top_large slds-grid slds-grid_align-end">
+
+                <lightning-button label="Preview" onclick={handlePreviewClick} variant="neutral">
+                </lightning-button>
+
+                <lightning-button label="Send Email" onclick={handleSendClick} variant="brand"
+                    class="slds-m-left_small">
+                </lightning-button>
+
+            </div>
+
+        </div>
+
+    </lightning-card>
+
+    <!-- Preview Modal -->
+
+    <template if:true={showPreview}>
+
+        <section role="dialog" tabindex="-1" class="slds-modal slds-fade-in-open">
+
+            <div class="slds-modal__container">
+
+                <!-- Header -->
+
+                <header class="slds-modal__header">
+
+                    <h2 class="slds-text-heading_medium">
+
+                        Email Preview
+
+                    </h2>
+
+                </header>
+
+                <!-- Body -->
+
+                <div class="slds-modal__content slds-p-around_medium">
+
+                    <p>
+
+                        <strong>To:</strong>
+                        {toEmail}
+
+                    </p>
+
+                    <template if:true={ccEmail}>
+
+                        <p>
+
+                            <strong>CC:</strong>
+                            {ccEmail}
+
+                        </p>
+
+                    </template>
+
+                    <p>
+
+                        <strong>Subject:</strong>
+                        {subject}
+
+                    </p>
+
+                    <hr />
+
+                    <div class="slds-m-top_medium">
+
+                        {body}
+
+                    </div>
+
+                    <template if:true={attachments.length}>
+
+                        <div class="slds-m-top_medium">
+
+                            <strong>Attachments:</strong>
+
+                            <ul>
+
+                                <template for:each={attachments} for:item="att">
+
+                                    <li key={att.id}>
+
+                                        {att.name}
+
+                                        <template if:true={att.passwordProtected}>
+
+                                            (Password Protected)
+
+                                        </template>
+
+                                    </li>
+
+                                </template>
+
+                            </ul>
+
+                        </div>
+
+                    </template>
+
+                </div>
+
+                <!-- Footer -->
+
+                <footer class="slds-modal__footer">
+
+                    <lightning-button label="Cancel" onclick={handleClosePreview}>
+                    </lightning-button>
+
+                    <lightning-button label="Send Now" variant="brand" onclick={handleSendClick}
+                        class="slds-m-left_small">
+                    </lightning-button>
+
+                </footer>
+
+            </div>
+
+        </section>
+
+        <div class="slds-backdrop slds-backdrop_open"></div>
+
+    </template>
+
+</template>

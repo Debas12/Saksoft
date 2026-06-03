@@ -1,0 +1,262 @@
+<template>
+    <lightning-card title="Email Composer" icon-name="standard:email">
+        <div class="slds-p-around_medium">
+            <!-- Case Info Header -->
+            <div class="slds-grid slds-grid_align-spread slds-m-bottom_medium">
+                <div>
+                    <lightning-formatted-text value="Case: "></lightning-formatted-text>
+                    <lightning-formatted-text value={caseNumber} class="slds-text-bold"></lightning-formatted-text>
+                    <lightning-formatted-text value=" - "></lightning-formatted-text>
+                    <lightning-formatted-text value={caseSubject}></lightning-formatted-text>
+                </div>
+                <div class="slds-text-color_error" if:true={validationError}>
+                    <lightning-icon icon-name="utility:error" size="x-small"></lightning-icon>
+                    <lightning-formatted-text value={validationError}></lightning-formatted-text>
+                </div>
+            </div>
+
+            <!-- RECIPIENT SECTION -->
+            <div class="slds-box slds-m-bottom_medium">
+                <h3 class="slds-text-heading_small slds-m-bottom_small">Recipients</h3>
+
+                <!-- Recipient Type Picklist -->
+                <div class="slds-grid slds-wrap">
+                    <div class="slds-col slds-size_1-of-2 slds-m-bottom_small">
+                        <lightning-combobox label="Communication Recipient Type" value={recipientType}
+                            options={recipientTypeOptions} onchange={handleRecipientTypeChange} required>
+                        </lightning-combobox>
+                    </div>
+                </div>
+
+                <!-- To Field -->
+                <div class="slds-grid slds-wrap">
+                    <div class="slds-col slds-size_1-of-1 slds-m-bottom_small">
+                        <lightning-input class="customToField" label="To" value={toAddresses} onchange={handleToChange}
+                            disabled={isToDisabled}>
+                        </lightning-input>
+                    </div>
+
+                    <!-- CC Field -->
+                    <template if:true={showCcField}>
+                        <div class="slds-col slds-size_1-of-1 slds-m-bottom_small">
+                            <lightning-input label="Cc" value={ccAddresses} onchange={handleCcChange}
+                                disabled={isCcDisabled}>
+                            </lightning-input>
+                        </div>
+                    </template>
+
+                    <!-- BCC - Disabled -->
+                    <div class="slds-col slds-size_1-of-1">
+                        <lightning-input label="Bcc" value="" disabled>
+                        </lightning-input>
+                        <div class="slds-text-color_warning slds-text-body_small">
+                            <lightning-icon icon-name="utility:info" size="xx-small"></lightning-icon>
+                            BCC option is disabled per company policy for transparency
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MEMBER SNAPSHOT -->
+            <template if:true={showMemberSnapshot}>
+                <div class="slds-box slds-m-bottom_medium slds-theme_info">
+                    <div class="slds-grid slds-grid_align-spread">
+                        <h3 class="slds-text-heading_small">Member Snapshot</h3>
+                        <lightning-button-icon icon-name="utility:refresh" onclick={refreshMemberData}
+                            variant="bare"></lightning-button-icon>
+                    </div>
+                    <div class="slds-grid slds-wrap slds-m-top_small">
+                        <div class="slds-col slds-size_1-of-3">
+                            <div class="slds-text-label">Member Name</div>
+                            <div class="slds-text-body_regular">{memberSnapshot.name}</div>
+                        </div>
+                        <div class="slds-col slds-size_1-of-3">
+                            <div class="slds-text-label">External Member ID</div>
+                            <div class="slds-text-body_regular">{memberSnapshot.externalId}</div>
+                        </div>
+                        <div class="slds-col slds-size_1-of-3">
+                            <div class="slds-text-label">Member Status</div>
+                            <div class="slds-text-body_regular">{memberSnapshot.status}</div>
+                        </div>
+                        <div class="slds-col slds-size_1-of-1 slds-m-top_small">
+                            <div class="slds-text-label">Primary Email</div>
+                            <div class="slds-text-body_regular">{memberSnapshot.primaryEmail}</div>
+                        </div>
+                        <template if:true={memberSnapshot.additionalEmails.length}>
+                            <div class="slds-col slds-size_1-of-1 slds-m-top_small">
+                                <div class="slds-text-label">Additional Verified Emails</div>
+                                <div class="slds-text-body_regular">
+                                    <template for:each={memberSnapshot.additionalEmails} for:item="email">
+                                        <div key={email}>{email}</div>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                    <template if:true={memberWarning}>
+                        <div class="slds-m-top_small slds-text-color_error">
+                            <lightning-icon icon-name="utility:warning" size="x-small"></lightning-icon>
+                            {memberWarning}
+                        </div>
+                    </template>
+                </div>
+            </template>
+
+            <!-- TEMPLATE SECTION -->
+            <div class="slds-box slds-m-bottom_medium">
+                <h3 class="slds-text-heading_small slds-m-bottom_small">Email Template</h3>
+                <div class="slds-grid slds-wrap">
+                    <div class="slds-col slds-size_1-of-1 slds-m-bottom_small">
+                        <lightning-combobox label="Select Template" value={selectedTemplateId} options={templateOptions}
+                            onchange={handleTemplateChange} placeholder="Choose a template">
+                        </lightning-combobox>
+                    </div>
+                    <template if:true={templatePreview}>
+                        <div class="slds-col slds-size_1-of-1">
+                            <div class="slds-text-label">Template Preview</div>
+                            <div class="slds-box slds-theme_shade slds-text-body_small" style="white-space: pre-wrap;">
+                                {templatePreview}
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+
+            <!-- EMAIL SUBJECT -->
+            <div class="slds-box slds-m-bottom_medium">
+                <lightning-input label="Subject" value={emailSubject} onchange={handleSubjectChange}>
+                </lightning-input>
+            </div>
+
+            <!-- EMAIL BODY SECTION -->
+            <div class="slds-box slds-m-bottom_medium">
+                <h3 class="slds-text-heading_small slds-m-bottom_small">Message</h3>
+
+                <!-- Rich Text Toolbar -->
+                <div class="slds-button-group slds-m-bottom_x-small" role="group">
+                    <lightning-button-icon icon-name="utility:bold" onclick={applyBold}
+                        variant="bare"></lightning-button-icon>
+                    <lightning-button-icon icon-name="utility:italic" onclick={applyItalic}
+                        variant="bare"></lightning-button-icon>
+                    <lightning-button-icon icon-name="utility:link" onclick={insertLink}
+                        variant="bare"></lightning-button-icon>
+                </div>
+
+                <!-- Dynamic Fields Dropdown -->
+                <div class="slds-m-bottom_small">
+                    <lightning-combobox label="Insert Dynamic Field" value="" options={dynamicFieldOptions}
+                        onchange={insertDynamicField} placeholder="Insert customer/ticket data">
+                    </lightning-combobox>
+                </div>
+
+                <!-- Email Body Textarea -->
+                <lightning-textarea label="Email Body" value={emailBody} onchange={handleBodyChange} rows="10">
+                </lightning-textarea>
+            </div>
+
+            <!-- ATTACHMENTS SECTION -->
+            <div class="slds-box slds-m-bottom_medium">
+                <h3 class="slds-text-heading_small slds-m-bottom_small">Attachments</h3>
+
+                <lightning-file-upload label="Add Attachments" accept={acceptedFormats}
+                    onuploadfinished={handleFileUpload} multiple>
+                </lightning-file-upload>
+
+                <!-- Attachment List -->
+                <template if:true={attachments.length}>
+                    <div class="slds-m-top_medium">
+                        <table class="slds-table slds-table_bordered">
+                            <thead>
+                                <tr>
+                                    <th>File Name</th>
+                                    <th>Size</th>
+                                    <th>Password Protection</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <template for:each={attachments} for:item="attachment">
+                                    <tr key={attachment.id}>
+                                        <td>{attachment.name}</td>
+                                        <td>{attachment.size} KB</td>
+                                        <td>
+                                            <lightning-input type="password" value={attachment.password}
+                                                data-id={attachment.id} onchange={handlePasswordChange}
+                                                placeholder="Optional password" variant="label-hidden">
+                                            </lightning-input>
+                                        </td>
+                                        <td>
+                                            <lightning-button-icon icon-name="utility:delete" data-id={attachment.id}
+                                                onclick={removeAttachment} variant="bare">
+                                            </lightning-button-icon>
+                                        </td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                </template>
+            </div>
+
+            <!-- PREVIEW & SEND BUTTONS -->
+            <div class="slds-grid slds-grid_align-center slds-m-top_medium">
+                <lightning-button label="Preview Email" onclick={handlePreview} variant="neutral"
+                    class="slds-m-right_x-small">
+                </lightning-button>
+                <lightning-button label="Send Email" onclick={handleSend} variant="brand" class="slds-m-right_x-small">
+                </lightning-button>
+                <lightning-button label="Cancel" onclick={handleCancel} variant="neutral">
+                </lightning-button>
+            </div>
+        </div>
+    </lightning-card>
+
+    <!-- Preview Modal -->
+    <template if:true={showPreviewModal}>
+        <div class="slds-modal slds-fade-in-open">
+            <div class="slds-modal__container">
+                <div class="slds-modal__header">
+                    <button class="slds-button slds-button_icon slds-modal__close" onclick={closePreview}>
+                        <lightning-icon icon-name="utility:close" variant="bare"></lightning-icon>
+                        <span class="slds-assistive-text">Close</span>
+                    </button>
+                    <h2 class="slds-text-heading_medium">Email Preview</h2>
+                </div>
+                <div class="slds-modal__content slds-p-around_medium">
+                    <div class="slds-box">
+                        <p><strong>To:</strong> {previewTo}</p>
+                        <template if:true={previewCc}>
+                            <p><strong>Cc:</strong> {previewCc}</p>
+                        </template>
+                        <p><strong>Subject:</strong> {previewSubject}</p>
+                        <hr />
+                        <div class="slds-m-top_medium slds-p-around_small">
+                            <template if:true={previewBody}>
+                                <p style="white-space: pre-wrap; line-height: 1.5;">{previewBody}</p>
+                            </template>
+                            <template if:false={previewBody}>
+                                <p class="slds-text-color_weak">No body content</p>
+                            </template>
+                        </div>
+                        <template if:true={previewAttachments.length}>
+                            <div class="slds-m-top_medium">
+                                <p><strong>Attachments ({previewAttachments.length})</strong></p>
+                                <ul>
+                                    <template for:each={previewAttachments} for:item="att">
+                                        <li key={att.id}>
+                                            {att.name} <template if:true={att.password}>🔒 Password protected</template>
+                                        </li>
+                                    </template>
+                                </ul>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+                <div class="slds-modal__footer">
+                    <lightning-button label="Close" onclick={closePreview}></lightning-button>
+                </div>
+            </div>
+        </div>
+        <div class="slds-backdrop slds-backdrop_open"></div>
+    </template>
+</template>
